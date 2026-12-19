@@ -2,6 +2,9 @@
 
 **Catch mistakes. Protect opportunities.**
 
+* **Live Application (Google Cloud Run):** https://beforesubmit-ai-921648663807.asia-south1.run.app
+* **GitHub Repository:** https://github.com/Pratikshinde99/BeforeSubmit_AI
+
 BeforeSubmit AI is a citizen-first scholarship preflight tool built for **Gemini 4 Sprints Pune (AI for India / Open Innovation)**. It helps applicants catch missing evidence, certificate period mismatches, and cross-document name variations in **English, Marathi, and Hindi** *before* submitting an application.
 
 > **Advisory Disclaimer:** BeforeSubmit AI is an independent preflight helper for a single scoped demonstration (*Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna — Technical Education*, fresh application, first-semester BE, AY 2026-27). It is **not** an official government portal, does **not** verify document authenticity or identity, and does **not** predict or guarantee scholarship eligibility or approval.
