@@ -1,0 +1,23 @@
+# Secrets & local env — NEVER include in Docker build context
+.env
+.env.*
+!.env.example
+
+# Virtualenvs & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+backend/static/
+
+# Root reference PDFs & local Docs folder (keep tests/fixtures/** intact!)
+Docs/
+BeforeSubmit_AI_Antigravity_Build_Blueprint.pdf
+How to use*
+BeforeSubmit_AI_Synthetic_Test_Pack/
+.git/
+.gitignore
+*.log

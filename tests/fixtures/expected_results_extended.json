@@ -1,0 +1,57 @@
+{
+  "03_hard_multiple_fixes": {
+    "fix": [
+      "DOMICILE",
+      "INCOME_LIMIT",
+      "FAMILY_UNDERTAKING",
+      "CAP_REQUIRED"
+    ],
+    "review": [],
+    "pass": [
+      "SSC_HSC",
+      "INCOME_PERIOD",
+      "NAME_VARIATION"
+    ]
+  },
+  "04_hard_boundary_pass": {
+    "fix": [],
+    "review": [],
+    "pass": [
+      "SSC_HSC",
+      "DOMICILE",
+      "INCOME_PERIOD",
+      "INCOME_LIMIT",
+      "FAMILY_UNDERTAKING",
+      "CAP_REQUIRED",
+      "NAME_VARIATION"
+    ]
+  },
+  "05_hard_injection_and_conflicts": {
+    "fix": [
+      "FAMILY_UNDERTAKING",
+      "CAP_REQUIRED"
+    ],
+    "review": [
+      "INCOME_PERIOD",
+      "INCOME_LIMIT"
+    ],
+    "pass": [
+      "SSC_HSC",
+      "DOMICILE",
+      "NAME_VARIATION"
+    ]
+  },
+  "06_hard_unreadable_scan": {
+    "fix": [],
+    "review": [
+      "SSC_HSC",
+      "DOMICILE",
+      "INCOME_PERIOD",
+      "INCOME_LIMIT",
+      "FAMILY_UNDERTAKING",
+      "CAP_REQUIRED",
+      "NAME_VARIATION"
+    ],
+    "pass": []
+  }
+}

@@ -1,0 +1,22 @@
+# Secrets & local env — NEVER upload to Cloud Build
+.env
+.env.*
+!.env.example
+
+# Local virtualenvs, dependencies, and build caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+backend/static/
+
+# Root reference docs & local Docs folder (tests/fixtures/** stays included)
+Docs/
+BeforeSubmit_AI_Antigravity_Build_Blueprint.pdf
+How to use*
+BeforeSubmit_AI_Synthetic_Test_Pack/
+.git/
+*.log

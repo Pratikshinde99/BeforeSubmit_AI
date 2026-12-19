@@ -1,0 +1,30 @@
+{
+  "01_issues": {
+    "fix": [
+      "CAP_REQUIRED",
+      "INCOME_PERIOD"
+    ],
+    "review": [
+      "NAME_VARIATION"
+    ],
+    "pass": [
+      "SSC_HSC",
+      "DOMICILE",
+      "INCOME_LIMIT",
+      "FAMILY_UNDERTAKING"
+    ]
+  },
+  "02_corrected": {
+    "fix": [],
+    "review": [],
+    "pass": [
+      "SSC_HSC",
+      "DOMICILE",
+      "INCOME_PERIOD",
+      "INCOME_LIMIT",
+      "FAMILY_UNDERTAKING",
+      "CAP_REQUIRED",
+      "NAME_VARIATION"
+    ]
+  }
+}
