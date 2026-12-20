@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from pathlib import Path
 from typing import Any, Optional
 
+from backend.academic_year import get_current_academic_cycle
 from backend.schemas import (
     CheckID,
     CheckStatus,
@@ -27,33 +29,65 @@ def load_rule_reference(path: Path = RULES_PATH) -> dict[str, Any]:
         return json.load(f)
 
 
-def load_schemes_catalog(path: Path = CATALOG_PATH) -> list[dict[str, Any]]:
-    """Load the multi-scheme MahaDBT catalog."""
+def load_schemes_catalog(
+    path: Path = CATALOG_PATH,
+    reference_date: Optional[date] = None,
+) -> list[dict[str, Any]]:
+    """Load the multi-scheme MahaDBT catalog with dynamically resolved academic/financial years."""
+    cycle = get_current_academic_cycle(reference_date)
     with path.open("r", encoding="utf-8") as f:
         data = json.load(f)
-    return list(data.get("schemes", []))
+
+    resolved: list[dict[str, Any]] = []
+    for raw_entry in data.get("schemes", []):
+        entry = dict(raw_entry)
+        raw_scope = str(entry.get("scope", ""))
+        entry["scope"] = raw_scope.replace("{ay_label}", cycle["ay_label"])
+        fy_setting = str(entry.get("expected_financial_year", "auto")).strip().lower()
+        if not fy_setting or fy_setting == "auto":
+            entry["expected_financial_year"] = cycle["previous_financial_year"]
+        entry["expected_academic_year"] = cycle["academic_year"]
+        resolved.append(entry)
+    return resolved
 
 
-def load_rule_reference_for_scheme(scheme_id: str) -> dict[str, Any]:
+def load_rule_reference_for_scheme(
+    scheme_id: str,
+    reference_date: Optional[date] = None,
+) -> dict[str, Any]:
     """Build a validator-compatible rule_reference dict for any supported MahaDBT scheme."""
+    cycle = get_current_academic_cycle(reference_date)
     base = load_rule_reference()
-    if scheme_id == "mahadbt_rcsmy_tech_2026_27":
-        return base
 
-    for entry in load_schemes_catalog():
+    if scheme_id == "mahadbt_rcsmy_tech_2026_27":
+        updated_checks: list[dict[str, Any]] = []
+        for chk in base.get("checks", []):
+            item = dict(chk)
+            if item.get("id") == "INCOME_PERIOD":
+                item["expected_financial_year"] = cycle["previous_financial_year"]
+            updated_checks.append(item)
+        return {
+            **base,
+            "scope": re.sub(r"20\d{2}-\d{2}", cycle["academic_year"], str(base.get("scope", ""))),
+            "expected_academic_year": cycle["academic_year"],
+            "checks": updated_checks,
+        }
+
+    for entry in load_schemes_catalog(reference_date=reference_date):
         if entry.get("scheme_id") == scheme_id:
             return {
                 "scheme": entry["scheme"],
                 "source": entry["source"],
                 "source_checked": entry.get("source_checked", "2026-12-19"),
                 "scope": entry["scope"],
+                "expected_academic_year": entry["expected_academic_year"],
                 "checks": [
                     {"id": "SSC_HSC", "type": "required_docs", "required": ["ssc_marksheet", "hsc_marksheet"]},
                     {"id": "DOMICILE", "type": "required_doc_and_state", "state": entry.get("state", "Maharashtra")},
                     {
                         "id": "INCOME_PERIOD",
                         "type": "required_doc_and_period",
-                        "expected_financial_year": entry.get("expected_financial_year", "2025-26"),
+                        "expected_financial_year": entry["expected_financial_year"],
                     },
                     {"id": "INCOME_LIMIT", "type": "numeric", "max_inr": int(entry.get("max_inr", 800000))},
                     {
@@ -65,7 +99,7 @@ def load_rule_reference_for_scheme(scheme_id: str) -> dict[str, Any]:
                     {"id": "NAME_VARIATION", "type": "cross_document_review"},
                 ],
             }
-    return base
+    return load_rule_reference_for_scheme("mahadbt_rcsmy_tech_2026_27", reference_date=reference_date)
 
 
 def _normalize_whitespace_case(text: str) -> str:
@@ -330,6 +364,7 @@ def _evaluate_income_period(
     documents: list[ExtractedDocument],
     has_unreadable: bool,
     expected_fy: str,
+    expected_ay: str,
     source_url: str,
     rule_version: str,
 ) -> Finding:
@@ -340,7 +375,7 @@ def _evaluate_income_period(
             check_id=CheckID.INCOME_PERIOD,
             status=status,
             observed="Income evidence could not be confirmed from unreadable uploads." if has_unreadable else "Family income evidence document is missing.",
-            expected=f"Family income certificate covering financial year {expected_fy} (for AY 2026-27).",
+            expected=f"Family income certificate covering financial year {expected_fy} (for AY {expected_ay}).",
             evidence=[],
             source_url=source_url,
             rule_version=rule_version,
@@ -404,7 +439,7 @@ def _evaluate_income_period(
         check_id=CheckID.INCOME_PERIOD,
         status=CheckStatus.FIX,
         observed=f"Income evidence is for financial year {normalized_fy} instead of {expected_fy}.",
-        expected=f"Financial year {expected_fy} (for AY 2026-27).",
+        expected=f"Financial year {expected_fy} (for AY {expected_ay}).",
         evidence=evidence,
         source_url=source_url,
         rule_version=rule_version,
@@ -750,25 +785,31 @@ def _evaluate_name_variation(
 def evaluate_documents(
     documents: list[ExtractedDocument],
     rule_reference: Optional[dict[str, Any]] = None,
+    reference_date: Optional[date] = None,
 ) -> tuple[list[Finding], StatusCounts]:
     """Run all 7 deterministic MahaDBT preflight checks against extracted documents."""
-    rules = rule_reference or load_rule_reference()
+    cycle = get_current_academic_cycle(reference_date)
+    rules = rule_reference or load_rule_reference_for_scheme(
+        "mahadbt_rcsmy_tech_2026_27", reference_date=reference_date
+    )
     source_url = str(rules.get("source", ""))
     rule_version = str(rules.get("source_checked", "2026-12-19"))
 
     checks_cfg = {c["id"]: c for c in rules.get("checks", [])}
     domicile_state = str(checks_cfg.get("DOMICILE", {}).get("state", "Maharashtra"))
-    expected_fy = str(checks_cfg.get("INCOME_PERIOD", {}).get("expected_financial_year", "2025-26"))
+    raw_fy = str(checks_cfg.get("INCOME_PERIOD", {}).get("expected_financial_year", "auto")).strip()
+    expected_fy = cycle["previous_financial_year"] if (not raw_fy or raw_fy.lower() == "auto") else raw_fy
     max_inr = int(checks_cfg.get("INCOME_LIMIT", {}).get("max_inr", 800000))
     max_beneficiaries = int(checks_cfg.get("FAMILY_UNDERTAKING", {}).get("max_beneficiaries", 2))
-    expected_ay = "2026-27"
+    raw_ay = str(rules.get("expected_academic_year", "")).strip()
+    expected_ay = raw_ay if raw_ay else cycle["academic_year"]
 
     has_unreadable = _has_unreadable_uploads(documents)
 
     findings = [
         _evaluate_ssc_hsc(documents, has_unreadable, source_url, rule_version),
         _evaluate_domicile(documents, has_unreadable, domicile_state, source_url, rule_version),
-        _evaluate_income_period(documents, has_unreadable, expected_fy, source_url, rule_version),
+        _evaluate_income_period(documents, has_unreadable, expected_fy, expected_ay, source_url, rule_version),
         _evaluate_income_limit(documents, max_inr, source_url, rule_version),
         _evaluate_family_undertaking(documents, has_unreadable, max_beneficiaries, expected_ay, source_url, rule_version),
         _evaluate_cap_required(documents, has_unreadable, source_url, rule_version),

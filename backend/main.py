@@ -26,7 +26,7 @@ from backend.config import (
     get_gemini_api_key,
 )
 from backend.extraction import detect_mime_from_signature, extract_documents_batch
-from backend.localization import DISCLAIMERS, localize_findings
+from backend.localization import get_disclaimer, localize_findings
 from backend.schemas import (
     ExtractionStatus,
     LanguageCode,
@@ -255,7 +255,7 @@ async def run_preflight(
         language=language,
         localized=localized_items,
         documents=extracted_docs,
-        disclaimer=DISCLAIMERS[language],
+        disclaimer=get_disclaimer(language),
         model_used=model_name,
         processing_warnings=processing_warnings,
     )
@@ -275,7 +275,7 @@ async def localize_report(payload: LocalizeRequest) -> LocalizeResponse:
     return LocalizeResponse(
         language=payload.language,
         localized=localized_items,
-        disclaimer=DISCLAIMERS[payload.language],
+        disclaimer=get_disclaimer(payload.language),
         warnings=warnings,
     )
 

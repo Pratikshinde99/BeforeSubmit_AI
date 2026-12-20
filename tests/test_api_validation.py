@@ -229,5 +229,49 @@ def test_preflight_endpoint_supports_alternate_mahadbt_scheme_and_returns_matchi
     assert "Panjabrao Deshmukh" in body["scheme_name"]
 
 
+def test_backend_academic_year_rollover_updates_rules_and_localization():
+    from datetime import date
+    from backend.academic_year import get_current_academic_cycle
+    from backend.localization import build_static_localized_items, get_disclaimer
+    from backend.validator import evaluate_documents, load_rule_reference_for_scheme
+    from tests.test_validator import _base_corrected_docs
+
+    # Dec 2026 -> AY 2026-27 / FY 2025-26
+    dec_2026 = get_current_academic_cycle(date(2026, 12, 20))
+    assert dec_2026["academic_year"] == "2026-27"
+    assert dec_2026["previous_financial_year"] == "2025-26"
+
+    # Jun 2027 -> AY 2027-28 / FY 2026-27
+    jun_2027 = get_current_academic_cycle(date(2027, 6, 1))
+    assert jun_2027["academic_year"] == "2027-28"
+    assert jun_2027["previous_financial_year"] == "2026-27"
+
+    # Verify both primary and catalog schemes roll over automatically in validator
+    for sid in ("mahadbt_rcsmy_tech_2026_27", "mahadbt_obc_postmatric_2026_27"):
+        rules_2027 = load_rule_reference_for_scheme(sid, reference_date=date(2027, 7, 1))
+        assert rules_2027["expected_academic_year"] == "2027-28"
+        inc_cfg = next(c for c in rules_2027["checks"] if c["id"] == "INCOME_PERIOD")
+        assert inc_cfg["expected_financial_year"] == "2026-27"
+
+        findings, _ = evaluate_documents(_base_corrected_docs(), rules_2027, reference_date=date(2027, 7, 1))
+        by_id = {f.check_id.value: f for f in findings}
+        # 2025-26 income doc & 2026-27 undertaking become outdated (FIX) once AY rolls to 2027-28
+        assert by_id["INCOME_PERIOD"].status.value == "FIX"
+        assert "2026-27" in by_id["INCOME_PERIOD"].expected
+        assert "2027-28" in by_id["INCOME_PERIOD"].expected
+        assert by_id["FAMILY_UNDERTAKING"].status.value == "FIX"
+        assert "2027-28" in by_id["FAMILY_UNDERTAKING"].expected
+
+        loc_en = build_static_localized_items(findings, LanguageCode.EN, reference_date=date(2027, 7, 1))
+        inc_loc = next(i for i in loc_en if i.check_id == CheckID.INCOME_PERIOD)
+        assert "2026-27" in inc_loc.explanation
+        assert "2027-28" in inc_loc.action
+
+    assert "2027-28" in get_disclaimer(LanguageCode.EN, reference_date=date(2027, 7, 1))
+    assert "2027-28" in get_disclaimer(LanguageCode.MR, reference_date=date(2027, 7, 1))
+    assert "2027-28" in get_disclaimer(LanguageCode.HI, reference_date=date(2027, 7, 1))
+
+
+
 
 

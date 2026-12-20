@@ -1,26 +1,49 @@
 from __future__ import annotations
 
 import os
+from datetime import date
 from typing import Optional
 
 from pydantic import BaseModel, Field
 
+from backend.academic_year import get_current_academic_cycle
 from backend.schemas import CheckID, CheckStatus, Finding, LanguageCode, LocalizedItem
+
+_INITIAL_CYCLE = get_current_academic_cycle()
 
 DISCLAIMERS: dict[LanguageCode, str] = {
     LanguageCode.EN: (
-        "Pre-submission verification guidance for Academic Year 2026-27. "
+        f"Pre-submission verification guidance for Academic Year {_INITIAL_CYCLE['academic_year']}. "
         "Review flagged items against official MahaDBT guidelines before submitting your final application."
     ),
     LanguageCode.MR: (
-        "शैक्षणिक वर्ष 2026-27 साठी अर्ज सादर करण्यापूर्वीचे तपासणी मार्गदर्शन. "
+        f"शैक्षणिक वर्ष {_INITIAL_CYCLE['academic_year']} साठी अर्ज सादर करण्यापूर्वीचे तपासणी मार्गदर्शन. "
         "अंतिम अर्ज सादर करण्यापूर्वी चिन्हांकित मुद्दे अधिकृत MahaDBT नियमांनुसार तपासा."
     ),
     LanguageCode.HI: (
-        "शैक्षणिक वर्ष 2026-27 के लिए आवेदन-पूर्व सत्यापन मार्गदर्शन। "
+        f"शैक्षणिक वर्ष {_INITIAL_CYCLE['academic_year']} के लिए आवेदन-पूर्व सत्यापन मार्गदर्शन। "
         "अंतिम आवेदन जमा करने से पहले चिह्नित बिंदुओं का आधिकारिक MahaDBT दिशानिर्देशों से मिलान करें।"
     ),
 }
+
+
+def get_disclaimer(language: LanguageCode, reference_date: Optional[date] = None) -> str:
+    """Return the localized advisory disclaimer for the active academic year."""
+    ay = get_current_academic_cycle(reference_date)["academic_year"]
+    if language == LanguageCode.MR:
+        return (
+            f"शैक्षणिक वर्ष {ay} साठी अर्ज सादर करण्यापूर्वीचे तपासणी मार्गदर्शन. "
+            "अंतिम अर्ज सादर करण्यापूर्वी चिन्हांकित मुद्दे अधिकृत MahaDBT नियमांनुसार तपासा."
+        )
+    if language == LanguageCode.HI:
+        return (
+            f"शैक्षणिक वर्ष {ay} के लिए आवेदन-पूर्व सत्यापन मार्गदर्शन। "
+            "अंतिम आवेदन जमा करने से पहले चिह्नित बिंदुओं का आधिकारिक MahaDBT दिशानिर्देशों से मिलान करें।"
+        )
+    return (
+        f"Pre-submission verification guidance for Academic Year {ay}. "
+        "Review flagged items against official MahaDBT guidelines before submitting your final application."
+    )
 
 TITLES: dict[LanguageCode, dict[CheckID, str]] = {
     LanguageCode.EN: {
@@ -313,9 +336,19 @@ class GeminiLocalizedReport(BaseModel):
     items: list[GeminiLocalizedEntry] = Field(default_factory=list)
 
 
+def _apply_active_cycle_text(text: str, reference_date: Optional[date] = None) -> str:
+    """Replace template baseline years with the active academic/financial year cycle."""
+    cycle = get_current_academic_cycle(reference_date)
+    return (
+        text.replace("2025-26", cycle["previous_financial_year"])
+        .replace("2026-27", cycle["academic_year"])
+    )
+
+
 def build_static_localized_items(
     findings: list[Finding],
     language: LanguageCode,
+    reference_date: Optional[date] = None,
 ) -> list[LocalizedItem]:
     """Build deterministic localized copy from reviewed templates."""
     lang_titles = TITLES[language]
@@ -326,7 +359,8 @@ def build_static_localized_items(
         title = lang_titles.get(f.check_id, f.check_id.value)
         tpl = lang_templates.get(f.action_key)
         if tpl is not None:
-            explanation, action = tpl
+            explanation = _apply_active_cycle_text(tpl[0], reference_date)
+            action = _apply_active_cycle_text(tpl[1], reference_date)
         else:
             explanation = f.observed
             action = f.expected

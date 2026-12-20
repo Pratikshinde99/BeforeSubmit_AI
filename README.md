@@ -7,7 +7,24 @@
 
 BeforeSubmit AI is a citizen-first scholarship preflight tool built for **Gemini 4 Sprints Pune (AI for India / Open Innovation)**. It helps applicants catch missing evidence, certificate period mismatches, and cross-document name variations in **English, Marathi, and Hindi** *before* submitting an application.
 
-> **Advisory Disclaimer:** BeforeSubmit AI is an independent preflight helper for a single scoped demonstration (*Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna — Technical Education*, fresh application, first-semester BE, AY 2026-27). It is **not** an official government portal, does **not** verify document authenticity or identity, and does **not** predict or guarantee scholarship eligibility or approval.
+> **Advisory Disclaimer:** BeforeSubmit AI is an independent pre-submission verification assistant configured for **6 Maharashtra MahaDBT scholarship schemes** (with automatic June–May Academic Year rollover; currently `AY 2026-27` / `FY 2025-26`). It is **not** an official government portal, does **not** verify document authenticity or legal identity, and does **not** predict or guarantee scholarship eligibility or approval.
+
+---
+
+## Configured MahaDBT Schemes (6)
+
+Scheme rules and income ceilings live in [backend/rules/schemes_catalog.json](backend/rules/schemes_catalog.json) (mirrored in `frontend/src/data/mahadbtSchemes.ts`) and are returned dynamically by `GET /api/schemes`:
+
+| Scheme ID | Scheme Name | Department | Income Ceiling |
+| --- | --- | --- | --- |
+| `mahadbt_rcsmy_tech_2026_27` | Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC) | DTE | `<= INR 8,00,000` |
+| `mahadbt_panjabrao_hostel_2026_27` | Dr. Panjabrao Deshmukh Vasatigruh Nirvah Bhatta Yojna (DTE) | DTE | `<= INR 8,00,000` |
+| `mahadbt_obc_postmatric_2026_27` | Post-Matric Scholarship to OBC Students | VJNT, OBC & SBC Welfare | `<= INR 1,50,000` |
+| `mahadbt_obc_freeship_2026_27` | Tuition Fees and Examination Fees to OBC Students (Freeship) | VJNT, OBC & SBC Welfare | `<= INR 8,00,000` |
+| `mahadbt_sc_postmatric_2026_27` | Government of India Post-Matric Scholarship (SC) | Social Justice & Special Assistance | `<= INR 2,50,000` |
+| `mahadbt_minority_tech_2026_27` | State Government Minority Scholarship Part II (Technical & Professional) | Minority Development | `<= INR 8,00,000` |
+
+> **Academic & Financial Year Rollover:** Both backend ([backend/academic_year.py](backend/academic_year.py)) and frontend ([frontend/src/utils/academicYear.ts](frontend/src/utils/academicYear.ts)) compute the active Indian academic cycle (June–May) and preceding financial year dynamically at runtime—e.g. `Dec 2026` resolves `AY 2026-27` / `FY 2025-26`, and `Jun 2027` rolls over automatically to `AY 2027-28` / `FY 2026-27` across rules, UI badges, and localized explanations.
 
 ---
 
@@ -19,19 +36,19 @@ BeforeSubmit AI is a citizen-first scholarship preflight tool built for **Gemini
 Upload PDFs / Images (React + TS)
         │
         ▼
-FastAPI Orchestrator (/api/preflight)
+FastAPI Orchestrator (/api/preflight, /api/schemes, /api/localize)
   ├─ Signature & size validation (PDF/PNG/JPEG; <= 10 files, 5 MB each, 20 MB total)
   ├─ Gemini 4 Hydrogen extraction (google-genai SDK, inline bytes, Pydantic JSON schema, store=False / stateless)
-  ├─ Deterministic 7-rule Python validator (backend/validator.py + rules/demo_rule_reference.json)
+  ├─ Deterministic 7-check Python validator (backend/validator.py + schemes_catalog.json + academic_year.py)
   └─ Localized report & instant en/mr/hi switching (/api/localize, zero re-extraction)
 ```
 
-### Scoped Checks (7 Rules)
+### Shared Checks (7 Rules Applied Per Selected Scheme)
 1. `SSC_HSC` — Presence and readability of both SSC (Class 10) and HSC (Class 12) marksheets.
 2. `DOMICILE` — Supporting domicile evidence specifying Maharashtra.
-3. `INCOME_PERIOD` — Family income evidence covering FY `2025-26` (demo assumption for AY `2026-27`).
-4. `INCOME_LIMIT` — Annual family income `<= INR 8,00,000` (evaluated independently of period).
-5. `FAMILY_UNDERTAKING` — Current-year (`2026-27`) declaration with `<= 2` family beneficiaries.
+3. `INCOME_PERIOD` — Family income evidence covering the active preceding financial year (auto-computed; `FY 2025-26` for `AY 2026-27`).
+4. `INCOME_LIMIT` — Annual family income `<=` the selected scheme's ceiling (e.g., `INR 8,00,000`, `INR 2,50,000`, or `INR 1,50,000`), evaluated independently of period.
+5. `FAMILY_UNDERTAKING` — Current academic-year declaration (`AY 2026-27` currently) with `<= 2` family beneficiaries.
 6. `CAP_REQUIRED` — Supporting CAP admission evidence (a declaration in the draft alone is insufficient).
 7. `NAME_VARIATION` — Cross-document applicant name consistency check (abbreviations flag `REVIEW` for human verification, never fraud or automatic rejection).
 
@@ -87,7 +104,7 @@ For frontend hot-reload during development:
 
 ## Testing
 
-* **Unit & API validation tests (32 cases):**
+* **Unit & API validation tests (38 cases):**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/test_validator.py tests/test_api_validation.py -v
   ```
@@ -124,9 +141,9 @@ The included multi-stage [Dockerfile](Dockerfile) builds the React frontend and 
 ## Model, Test Outcomes & Known Limitations
 
 * **Model ID:** `gemini-4-hydrogen` (configurable via `GEMINI_MODEL` in [backend/config.py](backend/config.py)).
-* **Actual Test Outcomes (19 Dec 2026):**
-  * **Unit & API validation (`tests/test_validator.py`, `tests/test_api_validation.py`):** 35/35 passed.
-  * **Live Gemini 4 Hydrogen end-to-end suite (`tests/test_live_fixtures.py`):** **6/6 scenarios passed** using single-call multimodal batch extraction (`1` Gemini API request per `/api/preflight` run):
+* **Actual Test Outcomes (20 Dec 2026):**
+  * **Unit & API validation (`tests/test_validator.py`, `tests/test_api_validation.py`):** **38/38 passed** (including multi-scheme catalog/OBC threshold tests, alternate `scheme_id` routing, and June 2027 dynamic academic-year rollover verification).
+  * **Live Gemini 4 Hydrogen end-to-end suite (`tests/test_live_fixtures.py`, 19 Dec 2026):** **6/6 scenarios passed** on the primary scheme (`mahadbt_rcsmy_tech_2026_27`) using single-call multimodal batch extraction (`1` Gemini API request per `/api/preflight` run):
 
 | Scenario | Elapsed | PASS | FIX | REVIEW | Key Case Tested |
 | --- | --- | --- | --- | --- | --- |
@@ -143,7 +160,8 @@ The included multi-stage [Dockerfile](Dockerfile) builds the React frontend and 
 * **Deployment Safety:**
   * [.dockerignore](.dockerignore) explicitly excludes `.env`, `.venv/`, caches, and reference PDFs from Cloud Build uploads.
   * Never commit `.env` or API keys to GitHub.
-* **Known Limitations:**
-  * Scoped strictly to 7 checks for one MahaDBT Technical Education fresh BE scenario (AY 2026-27); does not evaluate institution/course accreditation, attendance, gap years, or other schemes.
+* **Known Limitations & Evaluation Scope:**
+  * **Live end-to-end evaluation scope vs. configured schemes:** While **6 MahaDBT schemes** are configured with dynamic income ceilings and `scheme_id` routing (covered by unit/API tests), live Gemini end-to-end synthetic fixture evaluation (`tests/test_live_fixtures.py`) was executed against the primary scheme (`mahadbt_rcsmy_tech_2026_27`).
+  * **Shared 7-check boundary:** All configured schemes currently share the same 7 core checks; scheme-specific extra certificates (e.g., caste certificate/validity, hostel residence proof, minority declaration, gap affidavit, or attendance/accreditation checks) are not yet validated by the rule engine.
   * Temporary hackathon accounts are deleted after the event—export code and data to your own repo.
   * If a document or batch fails extraction (e.g. `429` spend cap or `503`), affected checks honestly report `REVIEW` rather than fabricating a `PASS`.
