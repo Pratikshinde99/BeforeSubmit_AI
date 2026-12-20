@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
+  Sparkles,
   Square,
   Sun,
   Trash2,
@@ -27,6 +28,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AuthScreen } from "./components/AuthScreen";
+import { CheckAssistantDrawer } from "./components/CheckAssistantDrawer";
 import { DocumentInspector } from "./components/DocumentInspector";
 import { FindingCard } from "./components/FindingCard";
 import { HistoryView } from "./components/HistoryView";
@@ -271,6 +273,14 @@ export default function App() {
 
   // Local uncompressed object URLs for PDF/Image preview
   const [blobUrls, setBlobUrls] = useState<string[]>([]);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantFocusCheckId, setAssistantFocusCheckId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (step !== "report") {
+      setAssistantOpen(false);
+    }
+  }, [step]);
   useEffect(() => {
     const urls = files.map((f) => URL.createObjectURL(f));
     setBlobUrls(urls);
@@ -316,6 +326,8 @@ export default function App() {
   const handleSignOut = () => {
     stopSpeaking();
     setIsSpeaking(false);
+    setAssistantOpen(false);
+    setAssistantFocusCheckId(null);
     signOutAccount();
     setCurrentUser(null);
   };
@@ -1590,6 +1602,18 @@ export default function App() {
                 <div className="no-print flex flex-wrap items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => {
+                      setAssistantFocusCheckId(null);
+                      setAssistantOpen(true);
+                    }}
+                    className="min-h-[36px] px-3.5 py-1.5 rounded-lg border border-tealbrand-600 dark:border-teal-500 bg-teal-50 dark:bg-teal-950/70 hover:bg-teal-100 dark:hover:bg-teal-900/80 text-tealbrand-800 dark:text-teal-200 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-tealbrand-600 dark:text-teal-400 shrink-0" />
+                    <span>{t.askAssistantBtn}</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={handleSpeakSummary}
                     className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 ${
                       isSpeaking
@@ -1727,6 +1751,10 @@ export default function App() {
                     onAttachMissing={() => fileInputRef.current?.click()}
                     onReplaceEvidenceDoc={handleReplaceEvidenceDoc}
                     onSpeakFinding={handleSpeakFinding}
+                    onAskAssistant={(cid) => {
+                      setAssistantFocusCheckId(cid);
+                      setAssistantOpen(true);
+                    }}
                     t={t}
                   />
                 ))}
@@ -1741,6 +1769,8 @@ export default function App() {
                     onClick={() => {
                       stopSpeaking();
                       setIsSpeaking(false);
+                      setAssistantOpen(false);
+                      setAssistantFocusCheckId(null);
                       setPreviousResult(null);
                       setResult(null);
                       setFiles([]);
@@ -1786,6 +1816,17 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            <CheckAssistantDrawer
+              open={assistantOpen}
+              onClose={() => setAssistantOpen(false)}
+              result={result}
+              focusCheckId={assistantFocusCheckId}
+              onChangeFocusCheckId={setAssistantFocusCheckId}
+              language={language}
+              voiceRate={settings.voiceRate}
+              t={t}
+            />
           </div>
         )}
 

@@ -161,3 +161,27 @@ class LocalizeResponse(BaseModel):
     localized: list[LocalizedItem]
     disclaimer: str
     warnings: list[str] = Field(default_factory=list)
+
+
+class AssistantTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1200)
+
+
+class AskCheckRequest(BaseModel):
+    scheme_id: str
+    language: LanguageCode = LanguageCode.EN
+    question: str = Field(min_length=1, max_length=600)
+    focus_check_id: Optional[CheckID] = None
+    checks: list[Finding] = Field(min_length=1, max_length=10)
+    history: list[AssistantTurn] = Field(default_factory=list, max_length=8)
+
+
+class AskCheckResponse(BaseModel):
+    answer: str
+    referenced_checks: list[CheckID] = Field(default_factory=list)
+    tool_called: bool = False
+    suggested_followups: list[str] = Field(default_factory=list)
+    language: LanguageCode
+    model_used: str
+    advisory_note: str

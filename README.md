@@ -36,10 +36,11 @@ Scheme rules and income ceilings live in [backend/rules/schemes_catalog.json](ba
 Upload PDFs / Images (React + TS)
         │
         ▼
-FastAPI Orchestrator (/api/preflight, /api/schemes, /api/localize)
+FastAPI Orchestrator (/api/preflight, /api/schemes, /api/localize, /api/ask)
   ├─ Signature & size validation (PDF/PNG/JPEG; <= 10 files, 5 MB each, 20 MB total)
   ├─ Gemini 4 Hydrogen extraction (google-genai SDK, inline bytes, Pydantic JSON schema, store=False / stateless)
   ├─ Deterministic 7-check Python validator (backend/validator.py + schemes_catalog.json + academic_year.py)
+  ├─ Read-only Grounded Citizen Guidance Assistant (/api/ask -> get_check_explanation & get_report_overview tools; en-IN / mr-IN / hi-IN voice input + TTS)
   └─ Localized report & instant en/mr/hi switching (/api/localize, zero re-extraction)
 ```
 
@@ -104,11 +105,11 @@ For frontend hot-reload during development:
 
 ## Testing
 
-* **Unit & API validation tests (38 cases):**
+* **Unit & API validation tests (41 cases):**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/test_validator.py tests/test_api_validation.py -v
   ```
-* **Live Gemini end-to-end fixture integration test (`01_issues` & `02_corrected`):**
+* **Live Gemini end-to-end fixture & read-only assistant tool-calling tests:**
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests/test_live_fixtures.py -v -s
   ```
@@ -142,7 +143,8 @@ The included multi-stage [Dockerfile](Dockerfile) builds the React frontend and 
 
 * **Model ID:** `gemini-4-hydrogen` (configurable via `GEMINI_MODEL` in [backend/config.py](backend/config.py)).
 * **Actual Test Outcomes (20 Dec 2026):**
-  * **Unit & API validation (`tests/test_validator.py`, `tests/test_api_validation.py`):** **38/38 passed** (including multi-scheme catalog/OBC threshold tests, alternate `scheme_id` routing, and June 2027 dynamic academic-year rollover verification).
+  * **Unit & API validation (`tests/test_validator.py`, `tests/test_api_validation.py`):** **41/41 passed** (covering all 7 deterministic checks, multi-scheme catalog/OBC threshold tests, alternate `scheme_id` routing, June 2027 dynamic academic-year rollover, and `/api/ask` read-only tool invocation, finding immutability, and multilingual fallback).
+  * **Live Grounded Citizen Guidance Assistant (`test_live_assistant_tool_calling_and_injection_guard`, 20 Dec 2026):** **Passed** across English (`5.29s`), Marathi (`5.81s`), and Hindi + prompt-injection guard (`7.06s`), confirming `tool_called=True` via read-only `get_check_explanation(check_id)` with zero mutation of rule statuses.
   * **Live Gemini 4 Hydrogen end-to-end suite (`tests/test_live_fixtures.py`, 19 Dec 2026):** **6/6 scenarios passed** on the primary scheme (`mahadbt_rcsmy_tech_2026_27`) using single-call multimodal batch extraction (`1` Gemini API request per `/api/preflight` run):
 
 | Scenario | Elapsed | PASS | FIX | REVIEW | Key Case Tested |

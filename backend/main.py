@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.assistant import answer_check_question
 from backend.config import (
     ALLOWED_SAMPLE_SCENARIOS,
     GEMINI_MODEL,
@@ -28,6 +29,8 @@ from backend.config import (
 from backend.extraction import detect_mime_from_signature, extract_documents_batch
 from backend.localization import get_disclaimer, localize_findings
 from backend.schemas import (
+    AskCheckRequest,
+    AskCheckResponse,
     ExtractionStatus,
     LanguageCode,
     LocalizeRequest,
@@ -278,6 +281,21 @@ async def localize_report(payload: LocalizeRequest) -> LocalizeResponse:
         disclaimer=get_disclaimer(payload.language),
         warnings=warnings,
     )
+
+
+@app.post("/api/ask", response_model=AskCheckResponse)
+async def ask_assistant(payload: AskCheckRequest) -> AskCheckResponse:
+    """
+    Answer a citizen's follow-up question about a check or the overall report using
+    read-only Gemini function calling (`get_check_explanation`). Never modifies statuses.
+    """
+    if payload.scheme_id not in SUPPORTED_SCHEME_IDS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported scheme_id '{payload.scheme_id}'.",
+        )
+    async with _preflight_semaphore:
+        return await asyncio.to_thread(answer_check_question, payload)
 
 
 # Serve built React frontend when present (single-origin Cloud Run deployment)

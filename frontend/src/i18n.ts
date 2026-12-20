@@ -159,6 +159,22 @@ export interface UIStrings {
   clearHistoryBtn: string;
   recentChecksLabel: string;
   footerNote: string;
+  // Grounded Q&A Assistant
+  askAssistantBtn: string;
+  askCardBtn: string;
+  assistantTitle: string;
+  assistantSubtitle: string;
+  assistantAllChecks: string;
+  assistantInputPlaceholder: string;
+  assistantSendBtn: string;
+  assistantMicStart: string;
+  assistantMicStop: string;
+  assistantListening: string;
+  assistantAutoSpeak: string;
+  assistantGroundedBadge: string;
+  assistantSuggestedLabel: string;
+  assistantReadOnlyNote: string;
+  assistantThinking: string;
 }
 
 export const UI_COPY: Record<LanguageCode, UIStrings> = {
@@ -374,6 +390,22 @@ export const UI_COPY: Record<LanguageCode, UIStrings> = {
     clearHistoryBtn: "Clear all history",
     recentChecksLabel: "Your Recent Checks",
     footerNote: "BeforeSubmit AI · Pre-submission scholarship verification in English, मराठी & हिन्दी",
+    askAssistantBtn: "Ask Assistant",
+    askCardBtn: "Ask How to Fix",
+    assistantTitle: "Scholarship Guidance Assistant",
+    assistantSubtitle: "Speak or type in English, मराठी, or हिन्दी — grounded in your report.",
+    assistantAllChecks: "All 7 Report Checks",
+    assistantInputPlaceholder: "Ask why a check was flagged or how to obtain a certificate...",
+    assistantSendBtn: "Send",
+    assistantMicStart: "Speak question",
+    assistantMicStop: "Stop listening",
+    assistantListening: "Listening... speak clearly now",
+    assistantAutoSpeak: "Auto-read replies",
+    assistantGroundedBadge: "Grounded via Rule Engine",
+    assistantSuggestedLabel: "Common questions",
+    assistantReadOnlyNote:
+      "Read-only guidance — check statuses never change through chat; replace documents to re-verify.",
+    assistantThinking: "Checking your report & MahaDBT guidelines...",
   },
   mr: {
     appName: "BeforeSubmit AI",
@@ -587,6 +619,22 @@ export const UI_COPY: Record<LanguageCode, UIStrings> = {
     clearHistoryBtn: "सर्व इतिहास पुसा",
     recentChecksLabel: "अलीकडील तपासण्या",
     footerNote: "BeforeSubmit AI · मराठी, हिन्दी व इंग्रजीमध्ये शिष्यवृत्ती कागदपत्र पडताळणी",
+    askAssistantBtn: "सहाय्यकाला विचारा",
+    askCardBtn: "कसे दुरुस्त करावे?",
+    assistantTitle: "शिष्यवृत्ती मार्गदर्शन सहाय्यक",
+    assistantSubtitle: "मराठी, हिन्दी किंवा इंग्रजीत बोला किंवा टाईप करा — तुमच्या अहवालावर आधारित.",
+    assistantAllChecks: "सर्व ७ तपासणी मुद्दे",
+    assistantInputPlaceholder: "प्रमाणपत्र कोठून काढावे किंवा हा मुद्दा का आला ते विचारा...",
+    assistantSendBtn: "पाठवा",
+    assistantMicStart: "आवाजाने विचारा",
+    assistantMicStop: "ऐकणे थांबवा",
+    assistantListening: "ऐकत आहे... कृपया स्पष्ट बोला",
+    assistantAutoSpeak: "उत्तरे ऐकवा",
+    assistantGroundedBadge: "नियम इंजिनद्वारे पडताळलेले",
+    assistantSuggestedLabel: "नेहमीचे प्रश्न",
+    assistantReadOnlyNote:
+      "हे केवळ मार्गदर्शन आहे — चॅटद्वारे तपासणी स्थिती बदलत नाही; स्थिती अद्ययावत करण्यासाठी कागदपत्रे बदला.",
+    assistantThinking: "तुमचा अहवाल आणि MahaDBT नियम तपासत आहे...",
   },
   hi: {
     appName: "BeforeSubmit AI",
@@ -800,5 +848,21 @@ export const UI_COPY: Record<LanguageCode, UIStrings> = {
     clearHistoryBtn: "पूरा इतिहास साफ़ करें",
     recentChecksLabel: "हाल की जांचें",
     footerNote: "BeforeSubmit AI · हिन्दी, मराठी और अंग्रेज़ी में छात्रवृत्ति दस्तावेज़ सत्यापन",
+    askAssistantBtn: "सहायक से पूछें",
+    askCardBtn: "कैसे सुधारें?",
+    assistantTitle: "छात्रवृत्ति मार्गदर्शन सहायक",
+    assistantSubtitle: "हिन्दी, मराठी या अंग्रेज़ी में बोलें या लिखें — आपकी रिपोर्ट पर आधारित।",
+    assistantAllChecks: "सभी 7 जांच बिंदु",
+    assistantInputPlaceholder: "पूछें कि यह बिंदु क्यों चिह्नित हुआ या प्रमाणपत्र कहाँ से बनवाएँ...",
+    assistantSendBtn: "भेजें",
+    assistantMicStart: "बोलकर पूछें",
+    assistantMicStop: "सुनना रोकें",
+    assistantListening: "सुन रहा हूँ... कृपया स्पष्ट बोलें",
+    assistantAutoSpeak: "उत्तर सुनाएँ",
+    assistantGroundedBadge: "नियम इंजन से सत्यापित",
+    assistantSuggestedLabel: "सुझाए गए प्रश्न",
+    assistantReadOnlyNote:
+      "यह केवल मार्गदर्शन है — चैट से जांच स्थिति नहीं बदलती; स्थिति अपडेट करने हेतु दस्तावेज़ बदलें।",
+    assistantThinking: "आपकी रिपोर्ट और MahaDBT नियम जांचे जा रहे हैं...",
   },
 };

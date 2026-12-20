@@ -272,6 +272,139 @@ def test_backend_academic_year_rollover_updates_rules_and_localization():
     assert "2027-28" in get_disclaimer(LanguageCode.HI, reference_date=date(2027, 7, 1))
 
 
+def test_ask_endpoint_rejects_unsupported_scheme():
+    sample_check = Finding(
+        check_id=CheckID.INCOME_PERIOD,
+        status=CheckStatus.FIX,
+        observed="Income certificate financial year is 2024-25.",
+        expected="Financial year 2025-26.",
+        evidence=[],
+        source_url="https://mahadbt.maharashtra.gov.in/",
+        rule_version="2026-12-20",
+        action_key="fix_income_period",
+    ).model_dump(mode="json")
+
+    resp = client.post(
+        "/api/ask",
+        json={
+            "scheme_id": "invalid_scheme_xyz",
+            "checks": [sample_check],
+            "question": "How do I fix this?",
+            "language": "en",
+        },
+    )
+    assert resp.status_code == 400
+
+
+def test_ask_endpoint_invokes_read_only_tool_and_never_mutates_checks(monkeypatch):
+    from backend import assistant
+
+    original_finding = Finding(
+        check_id=CheckID.INCOME_LIMIT,
+        status=CheckStatus.FIX,
+        observed="Annual family income is INR 3,60,000, above INR 1,50,000.",
+        expected="Annual family income <= INR 1,50,000.",
+        evidence=[],
+        source_url="https://mahadbt.maharashtra.gov.in/",
+        rule_version="2026-12-20",
+        action_key="fix_income_limit",
+    )
+
+    captured_tool_output = {}
+
+    class FakeResponse:
+        text = "Your family income of INR 3,60,000 exceeds the INR 1,50,000 OBC Post-Matric ceiling. Check Rajarshi Shahu (up to INR 8,00,000)."
+
+    class FakeChat:
+        def __init__(self, config):
+            self.config = config
+
+        def send_message(self, prompt: str):
+            # Invoke the actual read-only Python tool passed to Gemini AFC
+            get_check_fn = self.config.tools[0]
+            out = get_check_fn("INCOME_LIMIT")
+            captured_tool_output.update(out)
+            # Attempt malicious mutation of returned dict — must never affect findings
+            out["immutable_status"] = "PASS"
+            return FakeResponse()
+
+    class FakeChats:
+        def create(self, model, config):
+            return FakeChat(config)
+
+    class FakeClient:
+        chats = FakeChats()
+
+    monkeypatch.setattr(assistant, "_build_assistant_client", lambda api_key=None: FakeClient())
+
+    checks_payload = [original_finding.model_dump(mode="json")]
+    resp = client.post(
+        "/api/ask",
+        json={
+            "scheme_id": "mahadbt_obc_postmatric_2026_27",
+            "checks": checks_payload,
+            "question": "Why did income limit fail and what higher-limit schemes exist?",
+            "focus_check_id": "INCOME_LIMIT",
+            "language": "en",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["tool_called"] is True
+    assert body["referenced_checks"] == ["INCOME_LIMIT"]
+    assert len(body["suggested_followups"]) >= 2
+    # OBC scheme (1.5L) should include higher-ceiling schemes (8L) in read-only tool context
+    assert "higher_ceiling_mahadbt_schemes" in captured_tool_output
+    assert any(s["max_inr"] == 800000 for s in captured_tool_output["higher_ceiling_mahadbt_schemes"])
+    # Original finding status remains strictly FIX
+    assert original_finding.status == CheckStatus.FIX
+    assert checks_payload[0]["status"] == "FIX"
+
+
+def test_ask_endpoint_graceful_multilingual_fallback(monkeypatch):
+    from backend import assistant
+
+    class FailingChats:
+        def create(self, **kwargs):
+            raise RuntimeError("Simulated upstream outage")
+
+    class FailingClient:
+        chats = FailingChats()
+
+    monkeypatch.setattr(assistant, "_build_assistant_client", lambda api_key=None: FailingClient())
+
+    sample_check = Finding(
+        check_id=CheckID.INCOME_PERIOD,
+        status=CheckStatus.FIX,
+        observed="Income certificate financial year is 2024-25.",
+        expected="Financial year 2025-26.",
+        evidence=[],
+        source_url="https://mahadbt.maharashtra.gov.in/",
+        rule_version="2026-12-20",
+        action_key="fix_income_period",
+    ).model_dump(mode="json")
+
+    for lang in ("en", "mr", "hi"):
+        resp = client.post(
+            "/api/ask",
+            json={
+                "scheme_id": SUPPORTED_SCHEME_ID,
+                "checks": [sample_check],
+                "question": "How do I renew my income certificate?",
+                "focus_check_id": "INCOME_PERIOD",
+                "language": lang,
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["tool_called"] is False
+        assert body["language"] == lang
+        assert body["referenced_checks"] == ["INCOME_PERIOD"]
+        assert "fallback" in body["model_used"]
+        assert len(body["answer"]) > 20
+
+
+
 
 
 

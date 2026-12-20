@@ -2,7 +2,7 @@
 
 ## 1. Purpose & Scope
 BeforeSubmit AI is a citizen-first scholarship preflight tool built for **Gemini 4 Sprints Pune**. It helps applicants catch fixable paperwork mistakes before submitting a MahaDBT application:
-- **Supported demo scheme:** *Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna — Technical Education* (fresh application, first-semester BE, AY 2026-27).
+- **Configured schemes (6):** *Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojna (EBC)*, *Dr. Panjabrao Deshmukh Hostel Allowance*, *OBC Post-Matric Scholarship*, *OBC Freeship*, *GOI SC Post-Matric Scholarship*, and *State Minority Technical Scholarship*, with automatic June–May Academic Year rollover (`backend/academic_year.py` & `frontend/src/utils/academicYear.ts`).
 - **Non-goals:** Not an official government portal, does not verify document authenticity or identity, does not submit applications, and never predicts scholarship approval probability.
 
 ## 2. Core Architecture
@@ -10,11 +10,12 @@ BeforeSubmit AI is a citizen-first scholarship preflight tool built for **Gemini
 
 | Layer | Module | Responsibility |
 | --- | --- | --- |
-| Frontend UI | `frontend/src/App.tsx`, `components/*`, `utils/*` | Sharp Light/Dark workspace (zero blur), Settings preferences (`Light`/`Dark`/`System`, font scale, voice rate, metadata), Side-by-Side uncompressed Document & Evidence Inspector, inline file replace/attach + recheck, and Printable/Copyable Citizen Action Slip + `en`/`mr`/`hi` Web Speech read-aloud. |
-| Config | `backend/config.py` | Centralized environment-driven settings (`GEMINI_MODEL`, limits, timeouts, supported scheme ID). |
-| API & Static Host | `backend/main.py` | FastAPI endpoints (`/api/health`, `/api/preflight`, `/api/localize`, `/api/samples/*`), content-signature validation, memory-only buffer cleanup, SPA fallback. |
+| Frontend UI | `frontend/src/App.tsx`, `components/*`, `utils/*` | Sharp Light/Dark workspace (zero blur), per-user isolated verification history, scheme selector, Side-by-Side uncompressed Document & Evidence Inspector, Grounded Citizen Guidance Drawer (`CheckAssistantDrawer.tsx` with `en-IN`/`mr-IN`/`hi-IN` Speech-to-Text + TTS), inline file replace/attach + recheck, and Printable/Copyable Citizen Action Slip. |
+| Config & Cycle | `backend/config.py`, `backend/academic_year.py` | Centralized environment-driven settings (`GEMINI_MODEL`, limits, timeouts) and dynamic June–May Indian academic/financial year resolution. |
+| API & Static Host | `backend/main.py` | FastAPI endpoints (`/api/health`, `/api/schemes`, `/api/preflight`, `/api/localize`, `/api/ask`, `/api/samples/*`), content-signature validation, memory-only buffer cleanup, SPA fallback. |
 | AI Extraction | `backend/extraction.py` | Single-call multimodal batch extraction using `google-genai` SDK (`gemini-4-hydrogen`, `thinking_level="low"`, inline bytes, Pydantic JSON schema, untrusted-document prompt hardening). |
-| Rule Engine | `backend/validator.py` | Pure Python evaluator loading `backend/rules/demo_rule_reference.json` for all 7 checks (`PASS` / `FIX` / `REVIEW`). |
+| Rule Engine | `backend/validator.py` | Pure Python evaluator loading `backend/rules/demo_rule_reference.json` and `backend/rules/schemes_catalog.json` for all 7 checks (`PASS` / `FIX` / `REVIEW`). |
+| Grounded Q&A Assistant | `backend/assistant.py` | Read-only Gemini Automatic Function Calling (`get_check_explanation(check_id)` and `get_report_overview()`) over deep-copied immutable findings, Maharashtra procedural fix steps, prompt-injection guard, and deterministic offline fallback. |
 | Localization | `backend/localization.py` | Reviewed `en`/`mr`/`hi` templates and disclaimers preserving exact `check_id` and `status`. |
 
 ## 3. Security & Privacy Controls

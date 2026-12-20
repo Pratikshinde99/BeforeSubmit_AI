@@ -5,6 +5,7 @@ import {
   Eye,
   FilePlus2,
   RefreshCw,
+  Sparkles,
   Volume2,
   XCircle,
 } from "lucide-react";
@@ -21,6 +22,7 @@ interface FindingCardProps {
   onAttachMissing: () => void;
   onReplaceEvidenceDoc: (ev: EvidenceRef) => void;
   onSpeakFinding: (finding: Finding, localized?: LocalizedItem) => void;
+  onAskAssistant: (checkId: string) => void;
   t: UIStrings;
 }
 
@@ -80,6 +82,7 @@ export function FindingCard({
   onAttachMissing,
   onReplaceEvidenceDoc,
   onSpeakFinding,
+  onAskAssistant,
   t,
 }: FindingCardProps) {
   const accent = ACCENT_STYLES[finding.status];
@@ -137,8 +140,21 @@ export function FindingCard({
           </div>
         </div>
 
-        {/* Right Controls: Audio + Official Guidelines */}
-        <div className="no-print flex items-center gap-2 shrink-0">
+        {/* Right Controls: Ask Guidance + Audio + Official Guidelines */}
+        <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onAskAssistant(finding.check_id)}
+            className={`min-h-[34px] px-2.5 py-1 rounded-lg border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+              finding.status !== "PASS"
+                ? "border-tealbrand-600/70 dark:border-teal-500/70 bg-teal-50/90 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/70 text-tealbrand-800 dark:text-teal-200"
+                : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-tealbrand-600 dark:text-teal-400 shrink-0" />
+            <span>{t.askCardBtn}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => onSpeakFinding(finding, localized)}

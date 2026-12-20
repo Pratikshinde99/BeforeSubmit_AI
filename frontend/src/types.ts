@@ -87,6 +87,23 @@ export interface LocalizeResponse {
   warnings: string[];
 }
 
+export interface AssistantTurn {
+  role: "user" | "assistant";
+  content: string;
+  referencedChecks?: string[];
+  toolCalled?: boolean;
+}
+
+export interface AskCheckResponse {
+  answer: string;
+  referenced_checks: string[];
+  tool_called: boolean;
+  suggested_followups: string[];
+  language: LanguageCode;
+  model_used: string;
+  advisory_note: string;
+}
+
 export interface InspectedTarget {
   fileIndex: number;
   docId?: string;
