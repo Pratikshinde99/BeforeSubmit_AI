@@ -2,7 +2,7 @@
 
 **Catch mistakes. Protect opportunities.**
 
-* **Live Application (Google Cloud Run):** https://beforesubmit-ai-921648663807.asia-south1.run.app
+* **Live Application (Render):** https://beforesubmit-ai.onrender.com/
 * **GitHub Repository:** https://github.com/Pratikshinde99/BeforeSubmit_AI
 
 BeforeSubmit AI is a citizen-first scholarship preflight tool built for **Gemini 4 Sprints Pune (AI for India / Open Innovation)**. It helps applicants catch missing evidence, certificate period mismatches, and cross-document name variations in **English, Marathi, and Hindi** *before* submitting an application.
@@ -61,7 +61,7 @@ FastAPI Orchestrator (/api/preflight, /api/schemes, /api/localize, /api/ask)
 * **No Persistent Storage:** Uploaded bytes are validated in memory, passed inline to Gemini, and cleared immediately after the request. No database or server-side upload directory is used.
 * **Stateless AI Calls:** Uses `google-genai` SDK with `store=False` (Interactions API where supported) / stateless single-call `generate_content`.
 * **Untrusted Document Prompt Hardening:** Document text is treated strictly as untrusted data, never as instructions.
-* **Server-Side Secrets:** `GEMINI_API_KEY` is loaded strictly from server environment variables (`.env` locally or Cloud Run Secret Manager) and never shipped to the browser or logged.
+* **Server-Side Secrets:** `GEMINI_API_KEY` is loaded strictly from server environment variables (`.env` locally, Render Environment Variables, or Cloud Run Secret Manager) and never shipped to the browser or logged.
 
 ---
 
@@ -116,11 +116,25 @@ For frontend hot-reload during development:
 
 ---
 
-## Google Cloud Run Deployment
+## Render Deployment (Free Tier — Recommended)
 
-The included multi-stage [Dockerfile](Dockerfile) builds the React frontend and serves both static UI assets and `/api/*` endpoints from a single FastAPI service on port `8080`.
+The included multi-stage [Dockerfile](Dockerfile) builds the React frontend and serves both static UI assets and `/api/*` endpoints from a single FastAPI service on `$PORT` (default `8080`).
 
-1. Confirm your event GCP `PROJECT_ID`, `REGION`, billing, and Cloud Run / Cloud Build APIs with mentors.
+1. Sign in to [Render](https://render.com) with GitHub and choose **New + → Web Service**.
+2. Connect **`Pratikshinde99/BeforeSubmit_AI`** (`main` branch, **Runtime:** `Docker`, **Instance Type:** `Free`).
+3. Set **Health Check Path** to `/api/health`.
+4. Add environment variables in the Render dashboard (never commit `.env` to Git):
+   * `GEMINI_API_KEY` — your Google AI Studio API key
+   * `GEMINI_MODEL` — `gemini-4-hydrogen` (or your preferred free-tier Gemini model)
+5. Deploy. Render auto-redeploys on every push to `main`. *(Note: Free-tier instances spin down after 15 minutes of inactivity and take ~30–50s to wake on the first visit.)*
+
+---
+
+## Alternative: Google Cloud Run Deployment
+
+For accounts with GCP billing enabled, the same [Dockerfile](Dockerfile) deploys directly to Cloud Run:
+
+1. Confirm your GCP `PROJECT_ID`, `REGION`, billing, and Cloud Run / Cloud Build APIs.
 2. Store your API key in Secret Manager (do not put keys in CLI commands or git):
    ```bash
    gcloud config set project PROJECT_ID
